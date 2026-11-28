@@ -1,0 +1,6 @@
+@PopelnuhApi_HostAddress = http://localhost:5108
+
+GET {{PopelnuhApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
