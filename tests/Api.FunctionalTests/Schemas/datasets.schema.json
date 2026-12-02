@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "slug",
+      "title",
+      "category",
+      "description",
+      "countryCount"
+    ],
+    "properties": {
+      "slug": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "countryCount": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": false
+  }
+}

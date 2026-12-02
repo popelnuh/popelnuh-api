@@ -1,0 +1,46 @@
+name: API Tests
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  functional-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Build solution
+        run: dotnet build PopelnuhApi.sln --configuration Release
+
+      - name: Start API and run functional tests
+        shell: bash
+        run: |
+          dotnet run --project PopelnuhApi.csproj --no-build --configuration Release --urls http://localhost:5108 &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+
+          API_READY=false
+          for _ in {1..30}; do
+            if curl -s -o /dev/null http://localhost:5108; then
+              API_READY=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$API_READY" != true ]]; then
+            echo "API failed to respond at http://localhost:5108 within 30 seconds" >&2
+            exit 1
+          fi
+
+          API_BASE_URL=http://localhost:5108 dotnet test tests/Api.FunctionalTests --no-build --configuration Release
