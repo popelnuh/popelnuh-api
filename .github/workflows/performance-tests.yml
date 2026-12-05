@@ -23,28 +23,23 @@ jobs:
       - name: Install k6
         uses: grafana/setup-k6-action@v1
 
-      - name: Build API
-        run: dotnet build --configuration Release
+      - name: Warm up Azure App Service
+        shell: bash
+        env:
+          BASE_URL: ${{ vars.API_BASE_URL || 'https://popelnuh-api-bdecc4adc4cbgscf.ukwest-01.azurewebsites.net' }}
+        run: |
+          curl --fail --show-error --silent \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            "${BASE_URL%/}/api/datasets/"
 
       - name: Run k6 performance test
-        shell: bash
-        run: |
-          dotnet run --project PopelnuhApi.csproj --no-build --configuration Release --urls http://localhost:5108 &
-          API_PID=$!
-          trap "kill $API_PID 2>/dev/null || true" EXIT
-
-          for attempt in $(seq 1 30); do
-            if curl --silent --output /dev/null --max-time 2 http://localhost:5108; then
-              break
-            fi
-            if [ "$attempt" -eq 30 ]; then
-              echo "API did not respond at http://localhost:5108"
-              exit 1
-            fi
-            sleep 1
-          done
-
-          BASE_URL=http://localhost:5108 k6 run tests/performance/api-smoke-load.js
+        env:
+          BASE_URL: ${{ vars.API_BASE_URL || 'https://popelnuh-api-bdecc4adc4cbgscf.ukwest-01.azurewebsites.net' }}
+        run: k6 run tests/performance/api-smoke-load.js
 
       - name: Add performance summary to workflow
         if: always()

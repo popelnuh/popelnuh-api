@@ -1,7 +1,8 @@
 import { check, http, sleep } from 'k6';
 import { textSummary } from 'https://jslib.k6.io/k6-summary/0.0.1/index.js';
 
-const baseUrl = (__ENV.BASE_URL || 'http://localhost:5108').replace(/\/+$/, '');
+const defaultBaseUrl = 'https://popelnuh-api-bdecc4adc4cbgscf.ukwest-01.azurewebsites.net';
+const baseUrl = (__ENV.BASE_URL || defaultBaseUrl).replace(/\/+$/, '');
 
 export const options = {
   stages: [
