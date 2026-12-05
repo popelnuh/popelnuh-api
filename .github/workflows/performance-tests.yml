@@ -1,0 +1,51 @@
+name: Performance Tests
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+jobs:
+  performance-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Build API
+        run: dotnet build --configuration Release
+
+      - name: Run k6 performance test
+        shell: bash
+        run: |
+          dotnet run --project PopelnuhApi.csproj --no-build --configuration Release --urls http://localhost:5108 &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null --max-time 2 http://localhost:5108; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "API did not respond at http://localhost:5108"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          BASE_URL=http://localhost:5108 k6 run tests/performance/api-smoke-load.js
+
+      - name: Add performance summary to workflow
+        if: always()
+        run: cat k6-summary.md >> "$GITHUB_STEP_SUMMARY"
