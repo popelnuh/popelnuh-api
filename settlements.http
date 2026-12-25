@@ -1,0 +1,10 @@
+@localBaseUrl = http://localhost:5108
+@azureBaseUrl = https://popelnuh-api-bdecc4adc4cbgscf.ukwest-01.azurewebsites.net
+
+### Local development
+GET {{localBaseUrl}}/api/settlements/alphabet
+Accept: application/json
+
+### Deployed Azure API
+GET {{azureBaseUrl}}/api/settlements/alphabet
+Accept: application/json
