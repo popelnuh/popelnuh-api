@@ -32,6 +32,32 @@ public class HealthAndCorsTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task Cors_AllowsGitHubPagesOrigin()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/health");
+        request.Headers.Add("Origin", "https://popelnuh.github.io");
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values));
+        Assert.Contains("https://popelnuh.github.io", values);
+    }
+
+    [Fact]
+    public async Task Cors_AllowsLocalhostWithAnyPort()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/health");
+        request.Headers.Add("Origin", "http://localhost:5173");
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values));
+        Assert.Contains("http://localhost:5173", values);
+    }
+
+    [Fact]
     public async Task Cors_BlocksUnlistedOrigin()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "/health");

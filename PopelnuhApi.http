@@ -4,3 +4,9 @@ GET {{PopelnuhApi_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Get random settlements, one per letter
+GET {{PopelnuhApi_HostAddress}}/api/settlements/alphabet
+Accept: application/json
+
+###
