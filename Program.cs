@@ -8,6 +8,9 @@ const string PortfolioCorsPolicy = "PortfolioCors";
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<IDatasetRepository, InMemoryDatasetRepository>();
+builder.Services.AddSingleton<IRandomProvider, SharedRandomProvider>();
+builder.Services.AddSingleton<ISettlementSelectionStrategy, MostConstrainedFirstSelectionStrategy>();
+builder.Services.AddSingleton<SettlementAlphabetService>();
 builder.Services.AddScoped<ISettlementRepository>(serviceProvider =>
 {
     var configuration = serviceProvider.GetRequiredService<IConfiguration>();

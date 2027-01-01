@@ -13,24 +13,42 @@ public static class SettlementEndpoints
         group.MapGet("/alphabet", GetAlphabet)
             .WithName("GetRandomSettlementByLetter")
             .WithSummary("Get one random UK settlement for each letter")
-            .WithDescription("Returns a GeoJSON FeatureCollection containing one random city, town, or village for each available letter.")
+            .WithDescription("Returns a GeoJSON FeatureCollection containing one settlement for each available letter.")
             .Produces<SettlementFeatureCollection>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces<DatabaseWakingResponse>(StatusCodes.Status503ServiceUnavailable);
 
         return group;
     }
 
-    private static async Task<Results<Ok<SettlementFeatureCollection>, JsonHttpResult<DatabaseWakingResponse>>> GetAlphabet(
+    private static async Task<Results<
+        Ok<SettlementFeatureCollection>,
+        ProblemHttpResult,
+        JsonHttpResult<DatabaseWakingResponse>>> GetAlphabet(
+        [AsParameters] SettlementQueryOptions options,
         ISettlementRepository repository,
+        SettlementAlphabetService alphabetService,
         HttpContext httpContext,
-        ILogger<SqlSettlementRepository> logger,
+        ILogger<SettlementAlphabetService> logger,
         CancellationToken cancellationToken)
     {
         httpContext.Response.Headers["Cache-Control"] = "no-store";
 
+        if (options.MinDistanceKm is double minDistanceKm
+            && (!double.IsFinite(minDistanceKm) || minDistanceKm < 0 || minDistanceKm > 200))
+        {
+            return TypedResults.Problem(
+                title: "Invalid query parameter",
+                detail: "minDistanceKm must be between 0 and 200.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         try
         {
-            var featureCollection = await repository.GetRandomByLetterAsync(cancellationToken);
+            var candidates = await repository.GetCandidatesAsync(
+                SettlementSpecifications.ForQuery(options),
+                cancellationToken);
+            var featureCollection = alphabetService.Select(candidates, options);
             return TypedResults.Ok(featureCollection);
         }
         catch (SqlException exception) when (exception.Number == -2)
@@ -47,7 +65,22 @@ public static class SettlementEndpoints
 public sealed record SettlementFeatureCollection(
     string Type,
     int Count,
-    IReadOnlyList<SettlementFeature> Features);
+    IReadOnlyList<SettlementFeature> Features,
+    [property: System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    SettlementMetadata? Metadata = null);
+
+/// <summary>Selection details added without changing the GeoJSON feature contract.</summary>
+public sealed record SettlementMetadata(
+    double RequestedMinDistanceKm,
+    IReadOnlyList<string> RelaxedLetters,
+    bool IncludeContainsX,
+    SettlementFilters Filters);
+
+/// <summary>The effective filters used to query settlements.</summary>
+public sealed record SettlementFilters(
+    string? Country,
+    IReadOnlyList<string> LocalTypes);
 
 /// <summary>A GeoJSON feature representing a settlement.</summary>
 public sealed record SettlementFeature(
