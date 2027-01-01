@@ -4,6 +4,7 @@ import { textSummary } from 'https://jslib.k6.io/k6-summary/0.0.1/index.js';
 
 const defaultBaseUrl = 'https://popelnuh-api-bdecc4adc4cbgscf.ukwest-01.azurewebsites.net';
 const baseUrl = (__ENV.BASE_URL || defaultBaseUrl).replace(/\/+$/, '');
+const endpointUrl = `${baseUrl}/api/datasets/`;
 
 export const options = {
   stages: [
@@ -19,7 +20,7 @@ export const options = {
 };
 
 export default function () {
-  const response = http.get(`${baseUrl}/api/datasets/`);
+  const response = http.get(endpointUrl);
 
   check(response, {
     'status is 200': (res) => res.status === 200,
@@ -53,6 +54,7 @@ export function handleSummary(data) {
     '',
     '| Metric | Result |',
     '| --- | ---: |',
+    `| Endpoint | ${endpointUrl} |`,
     `| p95 latency | ${metrics.http_req_duration.values['p(95)'].toFixed(2)} ms |`,
     `| Error rate | ${(metrics.http_req_failed.values.rate * 100).toFixed(2)}% |`,
     `| Requests | ${metrics.http_reqs.values.count} |`,
